@@ -336,6 +336,9 @@ body.hmmode main{padding:0 0 30px!important}.hmw{max-width:720px;margin:0 auto;p
 .hmev{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}.hmevh{display:flex;justify-content:space-between;gap:10px;align-items:start}.hmevh b{font-size:17px}
 .hmev ol{margin:8px 0 0;padding-left:22px}.hmev li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
 .hmadd{display:flex;gap:8px;margin-top:8px}.hmadd input{flex:1;min-height:48px;font-size:16px}.hmadd .btn{min-height:48px}
+.evbulk{position:sticky;top:8px;z-index:4;margin-top:10px;padding:12px 14px;border:2px solid var(--pri);border-radius:14px;background:color-mix(in srgb,var(--pri) 9%,var(--card));box-shadow:0 8px 24px #0002}.evbh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+td[data-l="Day"] select{min-width:120px}
+tr.evon td{background:color-mix(in srgb,var(--pri) 10%,transparent)}.evck{width:20px;height:20px;min-height:0;accent-color:var(--pri);cursor:pointer}
 .cloudbar{border-color:#d97706;background:color-mix(in srgb,#f59e0b 13%,var(--card));align-items:center;flex-wrap:wrap;margin-bottom:12px}.cloudbar b{color:#b45309}
 .enchips{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--soft)}.enchrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}.enchh{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;min-width:58px;text-align:center}
 .ench{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;line-height:1.2}.ench:hover{border-color:var(--pri);box-shadow:0 0 0 2px color-mix(in srgb,var(--pri) 25%,transparent)}.ench.used{opacity:.5;text-decoration:line-through}.ench .enpos{display:inline-block;background:var(--pri);color:#fff;border-radius:999px;padding:0 6px;font-size:11px;font-weight:700;text-decoration:none}
@@ -380,7 +383,7 @@ body.hmmode main{padding:0 0 30px!important}.hmw{max-width:720px;margin:0 auto;p
 
 <script>
 {
-const APP_BUILD='2026.11.29-6';
+const APP_BUILD='2026.11.30-1';
 const $=s=>document.querySelector(s);
 const main=$('#main');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2000,9 +2003,22 @@ function stdHTML(){const s=S();const L=stdList();
  <div class="row" style="margin-top:14px;justify-content:flex-end;border-top:1px solid var(--line);padding-top:12px">
   <button class="btn" data-act="stdApplyAll">Add all groups (${allPlan.add.length} new)</button>
   <button class="btn pri" data-act="stdApply" data-id="${g.id}" ${gPlan.add.length?'':'disabled'}>${gPlan.add.length?`Add ${gPlan.add.length} events to ${esc(cid===null?'…':cid?catName(cid):'Open')}`:cid===null?'Choose a category first':'All ticked events are already added'}</button></div></div>`}
+function evPageList(){const s=S(),fc=ui.evCat,f=ui.evf2||(ui.evf2={g:'',day:'',q:''});return s.events.filter(e=>(!fc||(e.catId||'_open')===fc)&&(!f.g||e.gender===f.g)&&(!f.day||(f.day==='_none'?!(e.dayId&&dayById(e.dayId)):e.dayId===f.day))&&(!f.q||norm(e.name).includes(norm(f.q))))}
+function evBulkHTML(list){const s=S(),sel=ui.evSel,days=s.days||[];const ven=[...new Set(s.events.map(e=>e.venue).filter(Boolean))].sort();
+ const allBtn=list.length&&!list.every(e=>sel.has(e.id))?`<button class="btn sm" data-act="ebAll">✔ Tick all ${list.length} shown</button>`:'';
+ if(!sel.size)return`<div class="row" style="margin-top:8px;align-items:center;gap:8px">${allBtn}<p class="tiny" style="margin:0;flex:1 1 300px">✔ Tick the events you want — or the box at the top to tick all shown — then put them on a day in one go. Hold <b>Shift</b> and tick to select a range. Use “Show” and “Day: Not scheduled yet” to see only what is left.</p></div>`;
+ return`<div class="evbulk"><div class="evbh"><b>${sel.size} event${sel.size>1?'s':''} selected</b><span class="row" style="gap:8px;flex:0 0 auto">${allBtn}<button class="btn sm" data-act="ebNone">Clear selection</button></span></div>
+ ${days.length?'':`<p class="tiny" style="margin:4px 0">No days yet — add Day 1, Day 2… in <a href="#schedule" data-act="schTabGo" data-id="tools">Schedule → Days &amp; bulk tools</a>.</p>`}
+ <div class="row" style="align-items:end;gap:8px"><label style="flex:1 1 170px">Put on day<select id="ebDay">${opt('','— keep day —',ui.ebDay||'')}${days.map(d=>opt(d.id,dayLabel(d.id)+' ('+s.events.filter(e=>e.dayId===d.id).length+')',ui.ebDay||'')).join('')}${opt('_none','Not scheduled (remove day)',ui.ebDay||'')}</select></label>
+ <label style="flex:0 1 130px">Start time <span class="tiny">optional</span><input type="time" id="ebTime" value="${esc(ui.ebTime||'')}"></label>
+ <label style="flex:0 1 110px">Minutes apart<input type="number" id="ebGap" min="0" max="240" value="${ui.ebGap==null?10:ui.ebGap}"></label>
+ <label style="flex:1 1 150px">Venue <span class="tiny">optional</span><input id="ebVen" list="ebVenL" placeholder="e.g. Main ground"></label><datalist id="ebVenL">${ven.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+ <label style="flex:1 1 150px">In-charge <span class="tiny">optional</span><input id="ebOrg" placeholder="Teacher's name"></label></div>
+ <div class="row" style="margin-top:8px;gap:8px"><button class="btn pri" data-act="ebApply">Apply to ${sel.size} event${sel.size>1?'s':''}</button><button class="btn danger" data-act="ebDel">Delete ${sel.size}</button></div>
+ <p class="tiny" style="margin:6px 0 0">With a start time, the events get times one after another in the order shown (e.g. 9:00, 9:10, 9:20…). Events put on a day by hand are kept there by Auto-plan (📌). Made a mistake? Press ↶ Undo.</p></div>`}
 function pEvents(){
- const s=S();const fc=ui.evCat;
- const list=s.events.filter(e=>!fc||(e.catId||'_open')===fc);
+ const s=S();const fc=ui.evCat;const f=ui.evf2||(ui.evf2={g:'',day:'',q:''});const sel=ui.evSel||(ui.evSel=new Set());[...sel].forEach(id=>{if(!s.events.some(e=>e.id===id))sel.delete(id)});
+ const list=evPageList();const allOn=list.length>0&&list.every(e=>sel.has(e.id));const days=s.days||[];
  return`<h2>Events / items</h2><p class="lead">Every item of the meet — races, jumps, throws, relays, major games, fun events. Each one belongs to a category, a gender and a points rule.</p>
  ${stdHTML()}
  <div class="card" style="margin-top:16px"><h3>Add an event or item</h3>
@@ -2022,15 +2038,18 @@ function pEvents(){
   <label>Gender<select id="cpGen">${opt('','Boys and Girls','')}${opt('Boys','Boys only','')}${opt('Girls','Girls only','')}</select></label>
   <button class="btn pri" data-act="copyEvents">Copy events</button></div></div>
  <div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${list.length} events${fc?` in ${esc(fc==='_open'?'Open':(s.cats.find(c=>c.id===fc)||{}).name||'')}`:''}</h3><label style="flex:0 1 240px">Show<select data-act2="evCat">${opt('','All categories',fc)}${s.cats.map(c=>opt(c.id,c.name,fc)).join('')}${opt('_open','Open',fc)}</select></label></div>
- <div class="scroll" style="margin-top:10px"><table class="t stack"><thead><tr><th>Event</th><th>Category</th><th>Gender</th><th>Points rule</th><th>Result by</th><th>Certificate picture</th><th>Status</th><th></th></tr></thead><tbody>
- ${list.map(e=>`<tr><td><input data-col="events" data-id="${e.id}" data-f="name" value="${esc(e.name)}" aria-label="Event name"></td>
+ <div class="row" style="margin-top:8px;gap:8px"><label style="flex:0 1 160px">Gender<select data-evf2="g">${opt('','Boys & Girls',f.g)}${opt('Boys','Boys',f.g)}${opt('Girls','Girls',f.g)}${opt('Mixed','Mixed',f.g)}</select></label><label style="flex:0 1 200px">Day<select data-evf2="day">${opt('','All days',f.day)}${opt('_none','Not scheduled yet',f.day)}${days.map(d=>opt(d.id,dayLabel(d.id),f.day)).join('')}</select></label><label style="flex:1 1 200px">Search<input type="search" data-evf2="q" value="${esc(f.q)}" placeholder="e.g. Relay"></label></div>
+ <div id="evBulk">${evBulkHTML(list)}</div>
+ <div class="scroll" style="margin-top:10px"><table class="t stack"><thead><tr><th style="width:34px"><input type="checkbox" class="evck" data-evck="_all" ${allOn?'checked':''} aria-label="Tick all events shown"></th><th>Event</th><th>Category</th><th>Gender</th><th>Day</th><th>Points rule</th><th>Result by</th><th>Certificate picture</th><th>Status</th><th></th></tr></thead><tbody>
+ ${list.map((e,i)=>`<tr class="${sel.has(e.id)?'evon':''}"><td><input type="checkbox" class="evck" data-evck="${e.id}" data-i="${i}" ${sel.has(e.id)?'checked':''} aria-label="Tick ${esc(e.name)}"></td><td><input data-col="events" data-id="${e.id}" data-f="name" value="${esc(e.name)}" aria-label="Event name"></td>
   <td><select data-col="events" data-id="${e.id}" data-f="catId">${s.cats.map(c=>opt(c.id,c.name,e.catId)).join('')}${opt('','Open',e.catId)}</select></td>
   <td><select data-col="events" data-id="${e.id}" data-f="gender">${genOpts(e.gender)}</select></td>
+  <td data-l="Day"><select data-col="events" data-id="${e.id}" data-f="dayId" aria-label="Day">${opt('','Not scheduled',e.dayId&&dayById(e.dayId)?e.dayId:'')}${days.map(d=>opt(d.id,dayLabel(d.id),e.dayId)).join('')}</select>${e.time?`<div class="tiny">${fmtTime(e.time)}${e.pin?' 📌':''}</div>`:''}</td>
   <td><select data-col="events" data-id="${e.id}" data-f="typeId">${typeOpts(e.typeId)}</select></td>
   <td><select data-col="events" data-id="${e.id}" data-f="measure">${measOpts(e.measure)}</select></td>
   <td><select data-col="events" data-id="${e.id}" data-f="art">${SPORTS.map(x=>opt(x[0],x[0]==='auto'?'Auto · '+((SPORTS.find(y=>y[0]===sportOf({name:e.name}))||[])[1]||''):x[1],e.art||'auto')).join('')}</select></td>
   <td>${hasRes(e)?'<span class="tag ok">Done</span>':'<span class="tag">Pending</span>'}</td>
-  <td><button class="x" data-act="delEvent" data-id="${e.id}" aria-label="Delete event">×</button></td></tr>`).join('')||'<tr><td colspan="8"><div class="empty">No events yet.</div></td></tr>'}
+  <td><button class="x" data-act="delEvent" data-id="${e.id}" aria-label="Delete event">×</button></td></tr>`).join('')||'<tr><td colspan="10"><div class="empty">No events match.</div></td></tr>'}
  </tbody></table></div></div>`;
 }
 
@@ -3575,6 +3594,17 @@ const ACT={
   if(!add.length){toast(`${tn} already has all these events`);return}
   if(!await ask(`Copy ${add.length} events to ${tn}?`,`From ${fn}${src.length>add.length?` · ${src.length-add.length} already there, skipped`:''}. You can rename or delete any of them afterwards.`,'Copy'))return;
   add.forEach(e=>s.events.push({id:uid(),name:e.name,catId:to,gender:e.gender,typeId:e.typeId,measure:e.measure,art:e.art,rec:blankRec()}));ui.evCat=to;save();rerender();toast(`${add.length} events copied to ${tn}`)},
+ schTabGo:el=>{ui.schTab=el.dataset.id;location.hash='#schedule'},
+ ebAll:()=>{const sel=ui.evSel||(ui.evSel=new Set());evPageList().forEach(e=>sel.add(e.id));ui.keepScroll=true;rerender()},
+ ebNone:()=>{ui.evSel.clear();ui.evLast=null;ui.keepScroll=true;rerender()},
+ ebApply:()=>{if(isLocked())return;const s=S(),sel=ui.evSel;if(!sel||!sel.size)return;const d=$('#ebDay').value,tm=$('#ebTime').value,gap=Math.max(0,+$('#ebGap').value||0),ven=$('#ebVen').value.trim(),org=$('#ebOrg').value.trim();ui.ebDay=d;ui.ebTime=tm;ui.ebGap=gap;
+  if(!d&&!tm&&!ven&&!org){toast('Choose a day — or a start time, venue or in-charge — first');return}
+  const shown=evPageList(),L=shown.filter(e=>sel.has(e.id)).concat(s.events.filter(e=>sel.has(e.id)&&!shown.includes(e)));let m=tm?(+tm.slice(0,2))*60+(+tm.slice(3,5)):null;
+  L.forEach(e=>{if(d==='_none'){delete e.dayId;delete e.time;delete e.pin}else if(d){e.dayId=d;e.pin=true}if(m!=null&&d!=='_none'){e.time=String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');e.pin=true;m+=gap}if(ven){e.venue=ven;delete e.vAuto}if(org)e.org=org});
+  const n=L.length;sel.clear();ui.evLast=null;save();ui.keepScroll=true;rerender();toast(`${n} event${n>1?'s':''} ${d==='_none'?'taken off the schedule':d?'put on '+dayLabel(d):'updated'}${m!=null&&d!=='_none'?' with times':''} ✓  (↶ Undo if wrong)`)},
+ ebDel:async()=>{if(isLocked())return;const s=S(),sel=ui.evSel;if(!sel||!sel.size)return;const L=s.events.filter(e=>sel.has(e.id));const wr=L.filter(e=>hasRes(e)).length;
+  if(!await ask(`Delete ${L.length} event${L.length>1?'s':''}?`,`${L.slice(0,6).map(e=>evLabel(e)).join(', ')}${L.length>6?' and '+(L.length-6)+' more':''}.${wr?` ${wr} of them have results — their points will be removed from the houses.`:''} Their entries are removed too. You can press ↶ Undo.`,'Delete'))return;
+  const ids=new Set(L.map(e=>e.id));s.events=s.events.filter(e=>!ids.has(e.id));ids.forEach(id=>{delete s.results[id];if(s.entries)delete s.entries[id]});sel.clear();save();ui.keepScroll=true;rerender();toast(`${L.length} events deleted`)},
  delEvent:async el=>{const s=S(),e=s.events.find(x=>x.id===el.dataset.id);if(hasRes(e)&&!await ask('Delete this event?',`${evLabel(e)} has results. Its points will be removed from the houses.`,'Delete'))return;s.events=s.events.filter(x=>x!==e);delete s.results[e.id];if(s.entries)delete s.entries[e.id];save();rerender()},
  addAth:()=>{const s=S();const name=val('naName');if(!name){toast('Type the name');$('#naName').focus();return}const cls=val('naCls');s.athletes.push({id:uid(),name,cls,sec:val('naSec'),roll:val('naRoll'),gender:$('#naGen').value,houseId:$('#naHouse').value,catId:$('#naCat').value||catForClass(cls),chest:val('naChest'),adm:val('naAdm'),remarks:''});save();rerender();toast(name+' added');setTimeout(()=>{const n=$('#naName');if(n)n.focus()},50)},
  importAth:()=>{const s=S();const lines=val('impTxt').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);let n=0,skip=0;
@@ -3913,7 +3943,7 @@ async function restore(txt){let d;try{d=JSON.parse(txt)}catch(e){toast('That is 
  if(isLive()){SY.last={};SY.ready={};SY.subSid=null;SY.remoteActive=DB.active;try{await pushAll(Object.keys(DB.sessions),true)}catch(e){liveFail(e);return}subscribe()}
  save();location.hash='#home';render();toast('Backup restored')}
 
-const MANAGE_ACTS=new Set('hmMake hmRefresh hmClose hmOpen hmApply cbkNow cbkRestore jaAdd ccaItemAdd ccaItemDel ppExAdd ppExDel ccaAdd ccaDel ccaPlan ccaUndo athDelAll athUndo rhT rhClr sigDel heatFinal schReset subOk approveRes approveAll needOk pinEv planDays planGo planUndo brDel brAdd brReset qpSave qpDel qpGroup qpReset pubToggle practiceStart practiceEnd hRedo arrangeDay arrangeUndo bulkOrg mBulk impGo hAuto hSet hUndo hAutoClass delLogo clearDemo useSchoolLogo toggleLock recatAll stdReset stdDelGroup stdDel stdApplyAll stdApply stdAddItem stdAddGroup sjsImport sjsGo ordUp ordDown newSess delType delSess delHouse delEvent delDay delCat delBonus delAth copyEvents clearResults catUp catDown cTheme cResetWords cLayout bulkDay autoTime autoChest autoCat addType addHouse addEvent addDay addCatQuick addCat addBonus addAth enSwapGo enAdd enDel setRec preset restoreFile restorePaste resetAll roleAdd roleDel tscOn'.split(' '));
+const MANAGE_ACTS=new Set('ebApply ebDel hmMake hmRefresh hmClose hmOpen hmApply cbkNow cbkRestore jaAdd ccaItemAdd ccaItemDel ppExAdd ppExDel ccaAdd ccaDel ccaPlan ccaUndo athDelAll athUndo rhT rhClr sigDel heatFinal schReset subOk approveRes approveAll needOk pinEv planDays planGo planUndo brDel brAdd brReset qpSave qpDel qpGroup qpReset pubToggle practiceStart practiceEnd hRedo arrangeDay arrangeUndo bulkOrg mBulk impGo hAuto hSet hUndo hAutoClass delLogo clearDemo useSchoolLogo toggleLock recatAll stdReset stdDelGroup stdDel stdApplyAll stdApply stdAddItem stdAddGroup sjsImport sjsGo ordUp ordDown newSess delType delSess delHouse delEvent delDay delCat delBonus delAth copyEvents clearResults catUp catDown cTheme cResetWords cLayout bulkDay autoTime autoChest autoCat addType addHouse addEvent addDay addCatQuick addCat addBonus addAth enSwapGo enAdd enDel setRec preset restoreFile restorePaste resetAll roleAdd roleDel tscOn'.split(' '));
 const SCORE_ACTS=new Set(['rqSave','enUse','offMerge','offShow','offDrop','memUse','memDel','memClr','callSub','callMark','callAll','callClr','jmClear','jmUnsave','jmOn','jmAdd','jmDel','jmFill','jmHouses','jmSave','fxSaveRes','fxCreate','fxOff','fxAdd','fxDelM','fxUse','saveRes','clearRes','restoreVer','heatOn','heatOff','heatAdd','heatDel','heatRowAdd','heatRowDel','heatMake','heatMarkQ']);
 const WRITE_SEL='[data-f],[data-app],[data-cert],[data-col],[data-ses],[data-std],#logoIn,#xlsIn,[data-sigin],[data-navl],[data-pp],[data-ccc],[data-cr],[data-ci],[data-cp]';
 function blockAct(a){if(NOSHARE_ACTS.has(a)&&isVO()){toast(NOPERM_V);return true}if(MANAGE_ACTS.has(a)&&!canManage()){toast(NOPERM_M);return true}if(SCORE_ACTS.has(a)&&!canScore()){toast(NOPERM_S);return true}return false}
@@ -3995,6 +4025,11 @@ main.addEventListener('change',e=>{const el=e.target,s=S();if(blockField(el))ret
  if(el.dataset.act2==='impMode'){ui.impMode[el.dataset.k]=el.value;if(ui.imp&&ui.imp.kind===el.dataset.k)ui.imp=null;rerender();return}
  if(el.id==='xlsIn'){const f=el.files[0];const k=el.dataset.k;el.value='';if(!f)return;ui.impFile=f.name;readAnyFile(f).then(sh=>{const p=k==='members'?planMembers(sh,ui.impMode.members):isProgBook(sh)?planProg(sh,ui.impMode.entries):planEntries(sh,ui.impMode.entries);if(!p.read&&p.kind!=='prog'||p.kind==='prog'&&!p.read){toast(k==='members'?'No sheet with a “Name” column was found. Use the template from this page.':'No sheet with “Event” and “Participant name” columns was found. Use the template from this page.');return}ui.imp=p;rerender()}).catch(err=>toast(err.message||'Could not read that file'));return}
  if(el.dataset.ef&&el.dataset.ef!=='q'){ui.enf[el.dataset.ef]=el.value;const L=enEvs();if(!L.some(e=>e.id===ui.ens)){ui.ens=L[0]?L[0].id:null;$('#enEditor').innerHTML=enEditorHTML()}$('#enList2').innerHTML=enListHTML();return}
+ if(el.dataset.evck){const sel=ui.evSel||(ui.evSel=new Set());const L=evPageList();
+  if(el.dataset.evck==='_all'){if(el.checked)L.forEach(e=>sel.add(e.id));else L.forEach(e=>sel.delete(e.id))}
+  else{const i=+el.dataset.i;if(ui.evShift&&ui.evLast!=null&&L[ui.evLast]){const [a,b]=[Math.min(i,ui.evLast),Math.max(i,ui.evLast)];for(let k=a;k<=b;k++){if(el.checked)sel.add(L[k].id);else sel.delete(L[k].id)}}else{if(el.checked)sel.add(el.dataset.evck);else sel.delete(el.dataset.evck)}ui.evLast=i}
+  ui.evShift=false;ui.keepScroll=true;rerender();return}
+ if(el.dataset.evf2){ui.evf2[el.dataset.evf2]=el.value;ui.evLast=null;ui.keepScroll=true;rerender();return}
  if(el.dataset.rqp!=null&&ui.rq){const r=ui.rq.rows[+el.dataset.rqp];if(r)r.perf=el.value.trim();return}
  if(el.dataset.rqf){ui.rqf[el.dataset.rqf]=el.value;rerender();return}
  if(el.dataset.hmf){ui.hmf[el.dataset.hmf]=el.value;rerender();return}
@@ -4017,7 +4052,7 @@ main.addEventListener('change',e=>{const el=e.target,s=S();if(blockField(el))ret
  if(el.dataset.col){const it=s[el.dataset.col].find(x=>x.id===el.dataset.id);if(!it)return;let v=el.type==='checkbox'?el.checked:el.value;
   if(el.dataset.f==='pts'){v=String(v).split(/[,\s]+/).filter(x=>x!=='').map(Number).filter(x=>!isNaN(x));if(!v.length){toast('Enter points like 5, 3, 1');rerender();return}}
   if(el.dataset.f==='name'&&!String(v).trim()){toast('Name cannot be empty');rerender();return}
-  setPath(it,el.dataset.f,v);if(el.dataset.col==='events'&&(el.dataset.f==='dayId'||el.dataset.f==='time')&&/schedule/.test(location.hash))it.pin=true;if(el.dataset.col==='events'&&el.dataset.f==='venue')delete it.vAuto;save();if(el.dataset.re)rerender()}
+  setPath(it,el.dataset.f,v);if(el.dataset.col==='events'&&(el.dataset.f==='dayId'||el.dataset.f==='time')&&/schedule|events/.test(location.hash))it.pin=true;if(el.dataset.col==='events'&&el.dataset.f==='venue')delete it.vAuto;save();if(el.dataset.re)rerender()}
 });
 $('#sessSel').addEventListener('change',e=>{DB.active=e.target.value;ui.sel=null;ui.draft=null;U.skip=true;try{save()}finally{U.skip=false}uBase();if(isLive())subSession(DB.active);render();toast('Opened '+S().year)});
 $('#liveBox').addEventListener('click',()=>{if(SY.state==='off'||SY.state==='error')liveStart(true);else location.hash='#sessions'});
@@ -4045,6 +4080,7 @@ $('#tabbar').addEventListener('click',e=>{if(e.target.closest('[data-navmenu]'))
 $('#srchSide').addEventListener('click',openPal);$('#srchTop').addEventListener('click',openPal);$('#palX').addEventListener('click',closePal);
 $('#pal').addEventListener('click',e=>{if(e.target.id==='pal'){closePal();return}const b=e.target.closest('[data-pi]');if(b){const x=PAL.items[+b.dataset.pi];if(x)x.go()}});
 $('#palQ').addEventListener('input',()=>{PAL.i=0;palPaint()});
+main.addEventListener('click',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.evck&&t.dataset.evck!=='_all')ui.evShift=e.shiftKey},true);
 main.addEventListener('focusin',e=>{const t=e.target;if(!t.dataset||!t.dataset.hmadd||!SY.hmk)return;const ev=SY.hmk.events.find(x=>x.id===t.dataset.hmadd);if(!ev)return;const inE=new Set(hmList(ev.id));const dl=$('#hmdl');if(dl)dl.innerHTML=Object.values(hmMem()).filter(a=>!inE.has(a.id)&&hmEl(ev,a)).sort((x,y)=>norm(x.name).localeCompare(norm(y.name))).map(a=>`<option value="${esc(a.name)}">${esc([a.cls&&'Class '+a.cls,a.chest&&'#'+a.chest].filter(Boolean).join(' · '))}</option>`).join('')});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.hmadd){e.preventDefault();const b=document.querySelector(`[data-act="hmAdd"][data-id="${e.target.dataset.hmadd}"]`);if(b)b.click()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;if(t&&t.id==='qpNew'){e.preventDefault();const b=document.querySelector('[data-act="qpSave"]');if(b)b.click()}else if(t&&(t.id==='brName'||t.id==='brPts')){e.preventDefault();const b=document.querySelector('[data-act="brAdd"]');if(b)b.click()}else if(t&&t.id==='qpGroup'){e.preventDefault();const b=document.querySelector('[data-act="qpGroup"]');if(b)b.click()}});
