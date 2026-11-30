@@ -342,6 +342,7 @@ tr.evon td{background:color-mix(in srgb,var(--pri) 10%,transparent)}.evck{width:
 .tpw{display:flex;gap:6px;align-items:stretch}.tpw input{flex:1 1 auto;min-width:0}.tpick{flex:0 0 auto;width:auto;max-width:190px;font-weight:600;color:var(--pri);cursor:pointer}
 .tlov{position:fixed;inset:0;z-index:400;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px}.tlbox{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:min(520px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px #0007}
 @media(max-width:560px){.tpw{flex-wrap:wrap}.tpick{max-width:none;width:100%}}
+.pptw table td:nth-child(2){min-width:170px}.pptw table td:nth-child(3){min-width:130px}
 .cloudbar{border-color:#d97706;background:color-mix(in srgb,#f59e0b 13%,var(--card));align-items:center;flex-wrap:wrap;margin-bottom:12px}.cloudbar b{color:#b45309}
 .enchips{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--soft)}.enchrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}.enchh{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;min-width:58px;text-align:center}
 .ench{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;line-height:1.2}.ench:hover{border-color:var(--pri);box-shadow:0 0 0 2px color-mix(in srgb,var(--pri) 25%,transparent)}.ench.used{opacity:.5;text-decoration:line-through}.ench .enpos{display:inline-block;background:var(--pri);color:#fff;border-radius:999px;padding:0 6px;font-size:11px;font-weight:700;text-decoration:none}
@@ -386,7 +387,7 @@ tr.evon td{background:color-mix(in srgb,var(--pri) 10%,transparent)}.evck{width:
 
 <script>
 {
-const APP_BUILD='2026.11.30-4';
+const APP_BUILD='2026.11.30-5';
 const $=s=>document.querySelector(s);
 const main=$('#main');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1362,7 +1363,7 @@ function pPrizePlan(){const s=S(),P=ppCfg(),T=prizeTables(),R=T.R;const mg=canMa
   <div class="card ppk"><span class="tiny">Best athlete prizes</span><b>${R.best}</b><span class="tiny">Best Boy &amp; Best Girl</span></div><div class="card ppk"><span class="tiny">Trophies &amp; other</span><b>${R.tro.length+R.extraN}</b><span class="tiny">${R.tro.length} house trophies${R.extraN?` + ${R.extraN} other`:''}</span></div>
   <div class="card ppk pptot"><span class="tiny">Total to buy</span><b>${R.grand}</b><span class="tiny">${+P.spare?`incl. ${P.spare}% spare`:'no spare added'}</span></div></div>
  <div class="row" style="margin:12px 0"><button class="btn wa" data-act="ppWa">${WA_ICO} Share on WhatsApp</button><button class="btn" data-act="ppCopy">Copy list</button><button class="btn" data-act="ppPdf">⬇ Download PDF</button><button class="btn" data-act="ppXls">⬇ Download Excel</button></div>
- <div class="g2"><div class="card"><h3 style="margin-top:0">What prizes are given</h3>
+ <div class="card"><h3 style="margin-top:0">What prizes are given</h3>
   <div class="row"><label style="flex:1 1 200px">Prizes for places<select data-pp="upto" ${dis}>${opt('1','1st only',String(P.upto))}${opt('2','1st – 2nd',String(P.upto))}${opt('3','1st – 3rd',String(P.upto))}${opt('4','1st – 4th',String(P.upto))}</select></label>
   <label style="flex:1 1 160px">Spare for ties<select data-pp="spare" ${dis}>${opt('0','None',String(P.spare))}${opt('5','5% extra',String(P.spare))}${opt('10','10% extra',String(P.spare))}</select></label></div>
   <p class="tiny" style="margin:10px 0 4px"><b>Best Boy &amp; Best Girl</b> — tick where they are needed:</p>
@@ -1371,7 +1372,7 @@ function pPrizePlan(){const s=S(),P=ppCfg(),T=prizeTables(),R=T.R;const mg=canMa
   <div class="ppchk">${[1,2,3,4].filter(k=>k<=s.houses.length).map(k=>`<label class="chk"><input type="checkbox" data-pp="tro" data-id="${k}" ${P.tro[k]?'checked':''} ${dis}> ${RANKL[k-1]}</label>`).join('')}</div>
   <p class="tiny" style="margin:10px 0 4px"><b>Other prizes</b> (March Past trophy, best marching, chief guest mementos …):</p>
   ${P.extra.map((x,i)=>`<div class="row" style="gap:6px;margin-bottom:6px"><input data-pp="exn" data-i="${i}" value="${esc(x.n||'')}" placeholder="Name" style="flex:1 1 200px" ${dis}><input type="number" min="0" data-pp="exq" data-i="${i}" value="${esc(x.q||'')}" placeholder="Qty" style="width:80px" ${dis}>${mg?`<button class="x" data-act="ppExDel" data-i="${i}" aria-label="Remove">×</button>`:''}</div>`).join('')}${mg?'<button class="btn sm" data-act="ppExAdd">+ Add another prize</button>':''}</div>
- <div class="card"><h3 style="margin-top:0">Team events — players per team</h3><p class="tiny" style="margin-top:0">Every player of a winning team gets a prize. Change the number if your team is bigger or smaller (e.g. football 15 with substitutes).</p><div class="scroll">${T.team}</div></div></div>
+ <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Team events — players per team</h3><p class="tiny" style="margin-top:0">Every player of a winning team gets a prize. Change the number if your team is bigger or smaller (e.g. football 15 with substitutes).</p><div class="scroll pptw">${T.team}</div></div>
  <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Shopping list — individual and team prizes separately</h3><p class="tiny" style="margin-top:0">Individual and team prizes usually cost different amounts, so they are counted separately.</p><div class="scroll">${T.typ}</div></div>
  <div class="card" style="margin-top:16px"><details ${T.nSkip?'open':''}><summary style="cursor:pointer"><b>Not counted — semi-finals, 3rd place, heats</b> <span class="tiny">— ${T.nSkip} event${T.nSkip===1?'':'s'} with no prizes (only the final gets 1st, 2nd and 3rd prizes)</span></summary><p class="tiny" style="margin:8px 0">Events with <b>Semi Final, SF, 3rd Place, Heat, Quarter Final, Round 1…</b> in their name are left out by themselves. Use <b>✕ No prize</b> on any other event that is not a final, or <b>＋ Count prizes</b> here to put one back.</p><div class="scroll">${T.skip}</div></details></div>
  <div class="card" style="margin-top:16px"><details><summary style="cursor:pointer"><b>Individual events</b> <span class="tiny">— ${R.tot.ev-R.tot.tev} events, 1 prize per place (tap to see the list)</span></summary><div class="scroll" style="margin-top:8px">${T.ind}</div></details></div>
