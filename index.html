@@ -387,7 +387,7 @@ tr.evon td{background:color-mix(in srgb,var(--pri) 10%,transparent)}.evck{width:
 
 <script>
 {
-const APP_BUILD='2026.11.30-6';
+const APP_BUILD='2026.11.30-7';
 const $=s=>document.querySelector(s);
 const main=$('#main');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1294,7 +1294,7 @@ function bibList(cat,all){const s=S();const E=s.entries||{};const ent=new Set(Ob
 
 
 /* ---------- Prize planner: how many prizes to buy ---------- */
-const TEAM_GUESS=e=>{const n=norm(e.name);return /football|soccer|cricket|hockey/.test(n)?15:/kho/.test(n)?12:/volley|basket|kabaddi|throwball|tug/.test(n)?10:/relay/.test(n)?4:/doubles/.test(n)?2:/quiz/.test(n)?3:/group|choir|chorus|skit|drama|mime|band/.test(n)?10:0};
+const TEAM_GUESS=e=>{const n=norm(e.name);return /football|soccer|cricket|hockey/.test(n)?15:/kho/.test(n)?12:/volley|basket|kabaddi|throwball|tug|dodge|netball/.test(n)?10:/relay/.test(n)?4:/doubles/.test(n)?2:/quiz/.test(n)?3:/group|choir|chorus|skit|drama|mime|band/.test(n)?10:0};
 const isTeamEvRule=e=>{const t=Ts(e.typeId)||{};return !!t.team||/relay|doubles/i.test(e.name)};
 const isTeamEv=e=>e.pz==='ind'?false:e.pz==='team'?true:isTeamEvRule(e);
 /* prizes only for the real final: semi-finals, 3rd-place matches, heats, quarter-finals… are left out (can be changed per event) */
@@ -1738,7 +1738,7 @@ function flowPDF(B,o){const PW=o.land?841.89:595.28,PH=o.land?595.28:841.89,M=o.
 /* ---------- Participant Entry Form: one per house, category-wise and day-wise, for house leaders to fill by hand ---------- */
 function efEvents(cat,day){const s=S();const ci={};s.cats.forEach((c,i)=>ci[c.id]=i);const gi={Boys:0,Girls:1,Mixed:2};const sc=schedCmp(s);
  return s.events.filter(e=>(!cat||(e.catId||'_open')===cat)&&(!day||inDay(e,day))).sort((a,b)=>((ci[a.catId]??99)-(ci[b.catId]??99))||(day?sc(a,b):0)||String(a.name).localeCompare(String(b.name))||((gi[a.gender]??3)-(gi[b.gender]??3)))}
-function efRows(e,hid,fill){const s=S();const team=!!(Ts(e.typeId)||{}).team;const n=Math.max(1,slotsFor(e));const res=team?Math.min(3,Math.max(1,Math.round(n/4))):0;
+function efRows(e,hid,fill){const s=S();const team=isTeamEv(e);const n=team?Math.max(1,teamSize(e),+e.slots||0):Math.max(1,slotsFor(e));const res=0;
  const got=fill?((s.entries||{})[e.id]||[]).map(id=>s.athletes.find(a=>a.id===id)).filter(a=>a&&a.houseId===hid):[];
  const rows=[];for(let i=0;i<n+res;i++){const a=got[i];rows.push({no:i<n?String(i+1):'R'+(i-n+1),name:a?a.name:'',cls:a?[a.cls,a.sec].filter(Boolean).join(' '):'',chest:a?a.chest||'':''})}
  got.slice(n+res).forEach(a=>rows.push({no:String(rows.length+1),name:a.name,cls:[a.cls,a.sec].filter(Boolean).join(' '),chest:a.chest||''}));return{rows,team,n,res}}
@@ -1755,7 +1755,7 @@ async function entryFormPDF(hid,cat,day,fill){const s=S(),a=DB.app;const PW=595.
    c+=TC(`${s.title||'Annual Sports Meet'} ${s.year||''}  -  PARTICIPANT ENTRY FORM`,PW/2,top-54,11.5,'F1','0.2 0.2 0.24');
    let by=top-92;c+=`q ${hc} rg ${pdfRound(M,by,W,30,7)} f Q\n`;c+=T(`${h.name.toUpperCase()} HOUSE`,M+14,by+10,17,'F1',ht);c+=TR(sub,M+W-14,by+11,9.5,'F2',ht);
    let ly=by-22;const fw=W/3;[['House Master',h.master||''],['House Captain',''],['Submit by (date)','']].forEach(([l,v],k)=>{const x=M+k*fw;c+=T(l+':',x,ly,9,'F1','0.25 0.25 0.28');const lx=x+pdfW(l+':',9,true)+4;c+=`q 0.45 0.45 0.48 RG 0.6 w ${lx.toFixed(2)} ${ly-2} m ${(x+fw-10).toFixed(2)} ${ly-2} l S Q\n`;if(v)c+=T(pdfFit(v,9,x+fw-14-lx,false)[0],lx+2,ly,9,'F2')});
-   const ins=`Write names in CAPITAL letters with class & section. Chest No. is filled by the Sports office.${+s.maxPerStudent?` A student may take part in at most ${s.maxPerStudent} individual events.`:''}${evs.some(e=>(Ts(e.typeId)||{}).team)?' R = reserve player.':''}`;
+   const ins=`Write names in CAPITAL letters with class & section. Chest No. is filled by the Sports office.${+s.maxPerStudent?` A student may take part in at most ${s.maxPerStudent} individual events.`:''}${evs.some(isTeamEv)?' Team events: write all players including reserves.':''}`;
    pdfWrap(ins,W,8,false).forEach((l,i)=>{c+=T(l,M,ly-16-i*10,8,'F3','0.35 0.35 0.38')});y=ly-16-pdfWrap(ins,W,8,false).length*10-6};
   const cont=()=>{let top=PH-M;c+=`q ${hc} rg ${pdfRound(M,top-22,W,22,5)} f Q\n`;c+=T(`${h.name.toUpperCase()} HOUSE  -  Participant Entry Form (continued)`,M+10,top-15,10,'F1',ht);c+=TR(sub,M+W-10,top-15,8.5,'F2',ht);y=top-32};
   const newPage=()=>{pages.push(c);c='';cont()};
@@ -1764,7 +1764,7 @@ async function entryFormPDF(hid,cat,day,fill){const s=S(),a=DB.app;const PW=595.
    if(y-need<M+24)newPage();
    if(showCat){c+=T((ck==='_open'?'OPEN':catName(e.catId)).toUpperCase(),M,y-13,11,'F1',hc);c+=`q ${hc} RG 1.2 w ${M} ${y-17} m ${M+W} ${y-17} l S Q\n`;y-=22;lastCat=ck}
    no++;c+=`q ${tint} rg ${pdfRound(M,y-20,W,20,4)} f Q\n`;const ttl=`${no}.  ${e.name}`;const[tn,tf]=pdfFit(ttl,11,W*0.55,true);c+=T(tn,M+8,y-14,tf,'F1');
-   const g=`${e.gender} - ${catName(e.catId)}${R.team?' - team of '+R.n:''}`;c+=T(pdfFit(g,8.5,W*0.42-pdfW(tn,tf,true),false)[0],M+14+pdfW(tn,tf,true),y-14,8.5,'F2','0.3 0.3 0.33');
+   const g=`${e.gender} - ${catName(e.catId)}${R.team?' - team: '+R.n+' players':''}`;c+=T(pdfFit(g,8.5,W*0.42-pdfW(tn,tf,true),false)[0],M+14+pdfW(tn,tf,true),y-14,8.5,'F2','0.3 0.3 0.33');
    const mt=[efMeta(e),R.team?'':`max ${R.n}`].filter(Boolean).join(' · ');if(mt)c+=TR(pdfFit(mt,8,W*0.4,false)[0],M+W-8,y-14,8,'F2','0.3 0.3 0.33');y-=22;
    let cx=M;c+=`q ${tint2} rg ${M} ${(y-RH).toFixed(2)} ${W} ${RH} re f Q\n`;cols.forEach(([l,w])=>{c+=T(l,cx+5,y-RH+5.5,7.8,'F1','0.2 0.2 0.24');cx+=w});
    R.rows.forEach((r,i)=>{const ry=y-RH*(i+2);if(r.no[0]==='R')c+=`q 0.96 0.96 0.96 rg ${M} ${ry.toFixed(2)} ${W} ${RH} re f Q\n`;cx=M;cols.forEach(([,w],k)=>{const v=[r.no,r.name,r.cls,r.chest][k];if(v)c+=T(pdfFit(v,k===1?10:9,w-10,k===0)[0],cx+5,ry+5,k===1?10:9,k===0?'F1':'F2',k===0?'0.35 0.35 0.38':'0.1 0.1 0.12');cx+=w})});
@@ -2616,9 +2616,9 @@ function entryFormReport(cat){const s=S(),a=DB.app,day=ui.repDay&&ui.repDay!=='_
   <div class="ef-top">${a.logo?`<img src="${a.logo}" alt="">`:''}<div><h1>${esc(a.school)}</h1>${a.motto?`<div class="m">Motto: ${esc(a.motto)}</div>`:''}<div class="a">${esc(a.address||'')}</div><div class="t">${esc(s.title)} ${esc(s.year)} — PARTICIPANT ENTRY FORM</div></div></div>
   <div class="ef-band"><b>${esc(h.name)} House</b><span>${esc(sub)}</span></div>
   <div class="ef-who"><span>House Master: <i>${esc(h.master||'')}</i></span><span>House Captain: <i></i></span><span>Submit by (date): <i></i></span></div>
-  <p class="ef-ins">Write names in CAPITAL letters with class &amp; section. Chest No. is filled by the Sports office.${+s.maxPerStudent?` A student may take part in at most ${s.maxPerStudent} individual events.`:''}${evs.some(e=>(Ts(e.typeId)||{}).team)?' R = reserve player.':''}</p>
+  <p class="ef-ins">Write names in CAPITAL letters with class &amp; section. Chest No. is filled by the Sports office.${+s.maxPerStudent?` A student may take part in at most ${s.maxPerStudent} individual events.`:''}${evs.some(isTeamEv)?' Team events: write all players including reserves.':''}</p>
   ${evs.map(e=>{const R=efRows(e,h.id,!!ui.efFill);const ck=e.catId||'_open';const showCat=!cat&&ck!==lastCat;lastCat=ck;no++;
-   return`${showCat?`<div class="ef-cat">${esc(ck==='_open'?'Open':catName(e.catId))}</div>`:''}<div class="ef-ev"><div class="ef-evh"><span><b>${no}. ${esc(e.name)}</b> <span class="g">${esc(e.gender)} · ${esc(catName(e.catId))}${R.team?' · team of '+R.n:''}</span></span><span class="g">${esc([efMeta(e),R.team?'':'max '+R.n].filter(Boolean).join(' · '))}</span></div>
+   return`${showCat?`<div class="ef-cat">${esc(ck==='_open'?'Open':catName(e.catId))}</div>`:''}<div class="ef-ev"><div class="ef-evh"><span><b>${no}. ${esc(e.name)}</b> <span class="g">${esc(e.gender)} · ${esc(catName(e.catId))}${R.team?' · team: '+R.n+' players':''}</span></span><span class="g">${esc([efMeta(e),R.team?'':'max '+R.n].filter(Boolean).join(' · '))}</span></div>
    <table><thead><tr><th style="width:9mm">No.</th><th>Name of participant (CAPITAL letters)</th><th style="width:26mm">Class &amp; Sec.</th><th style="width:27mm">Chest No. (office)</th></tr></thead><tbody>${R.rows.map(r=>`<tr class="${r.no[0]==='R'?'res':''}"><td class="no">${r.no}</td><td>${esc(r.name)}</td><td>${esc(r.cls)}</td><td>${esc(r.chest)}</td></tr>`).join('')}</tbody></table></div>`}).join('')||'<p>No events match the chosen category and day.</p>'}
   <div class="ef-sign"><div>House Captain<small>Signature &amp; date</small></div><div>House Master<small>Signature &amp; date</small></div><div>Received by Sports In-charge<small>Signature &amp; date</small></div></div></div>`}).join('')}
 function repHTML(kind,cat){
