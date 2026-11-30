@@ -339,6 +339,9 @@ body.hmmode main{padding:0 0 30px!important}.hmw{max-width:720px;margin:0 auto;p
 .evbulk{position:sticky;top:8px;z-index:4;margin-top:10px;padding:12px 14px;border:2px solid var(--pri);border-radius:14px;background:color-mix(in srgb,var(--pri) 9%,var(--card));box-shadow:0 8px 24px #0002}.evbh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 td[data-l="Day"] select{min-width:120px}
 tr.evon td{background:color-mix(in srgb,var(--pri) 10%,transparent)}.evck{width:20px;height:20px;min-height:0;accent-color:var(--pri);cursor:pointer}
+.tpw{display:flex;gap:6px;align-items:stretch}.tpw input{flex:1 1 auto;min-width:0}.tpick{flex:0 0 auto;width:auto;max-width:190px;font-weight:600;color:var(--pri);cursor:pointer}
+.tlov{position:fixed;inset:0;z-index:400;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px}.tlbox{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:min(520px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px #0007}
+@media(max-width:560px){.tpw{flex-wrap:wrap}.tpick{max-width:none;width:100%}}
 .cloudbar{border-color:#d97706;background:color-mix(in srgb,#f59e0b 13%,var(--card));align-items:center;flex-wrap:wrap;margin-bottom:12px}.cloudbar b{color:#b45309}
 .enchips{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--soft)}.enchrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}.enchh{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;min-width:58px;text-align:center}
 .ench{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;line-height:1.2}.ench:hover{border-color:var(--pri);box-shadow:0 0 0 2px color-mix(in srgb,var(--pri) 25%,transparent)}.ench.used{opacity:.5;text-decoration:line-through}.ench .enpos{display:inline-block;background:var(--pri);color:#fff;border-radius:999px;padding:0 6px;font-size:11px;font-weight:700;text-decoration:none}
@@ -383,7 +386,7 @@ tr.evon td{background:color-mix(in srgb,var(--pri) 10%,transparent)}.evck{width:
 
 <script>
 {
-const APP_BUILD='2026.11.30-1';
+const APP_BUILD='2026.11.30-2';
 const $=s=>document.querySelector(s);
 const main=$('#main');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2013,10 +2016,10 @@ function evBulkHTML(list){const s=S(),sel=ui.evSel,days=s.days||[];const ven=[..
  <label style="flex:0 1 130px">Start time <span class="tiny">optional</span><input type="time" id="ebTime" value="${esc(ui.ebTime||'')}"></label>
  <label style="flex:0 1 110px">Minutes apart<input type="number" id="ebGap" min="0" max="240" value="${ui.ebGap==null?10:ui.ebGap}"></label>
  <label style="flex:1 1 150px">Venue <span class="tiny">optional</span><input id="ebVen" list="ebVenL" placeholder="e.g. Main ground"></label><datalist id="ebVenL">${ven.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
- <label style="flex:1 1 150px">In-charge <span class="tiny">optional</span><input id="ebOrg" placeholder="Teacher's name"></label></div>
+ <label style="flex:1 1 260px">In-charge <span class="tiny">optional</span><div class="tpw"><input id="ebOrg" list="staffList" placeholder="Teacher's name">${tPick('ebOrg')}</div></label></div>${staffDL()}
  <div class="row" style="margin-top:8px;gap:8px"><button class="btn pri" data-act="ebApply">Apply to ${sel.size} event${sel.size>1?'s':''}</button><button class="btn danger" data-act="ebDel">Delete ${sel.size}</button></div>
  <p class="tiny" style="margin:6px 0 0">With a start time, the events get times one after another in the order shown (e.g. 9:00, 9:10, 9:20…). Events put on a day by hand are kept there by Auto-plan (📌). Made a mistake? Press ↶ Undo.</p></div>`}
-function pEvents(){
+function pEvents(){if(isLive())loadStaff();
  const s=S();const fc=ui.evCat;const f=ui.evf2||(ui.evf2={g:'',day:'',q:''});const sel=ui.evSel||(ui.evSel=new Set());[...sel].forEach(id=>{if(!s.events.some(e=>e.id===id))sel.delete(id)});
  const list=evPageList();const allOn=list.length>0&&list.every(e=>sel.has(e.id));const days=s.days||[];
  return`<h2>Events / items</h2><p class="lead">Every item of the meet — races, jumps, throws, relays, major games, fun events. Each one belongs to a category, a gender and a points rule.</p>
@@ -2984,9 +2987,16 @@ function dayProgressHTML(){const s=S();if(!(s.days||[]).length)return'';const ro
 /* ---------- In-charge / organiser of each event ---------- */
 const orgNames=v=>String(v||'').split(/\s*(?:,|;|\/|&|\band\b|\n)\s*/i).map(x=>x.trim()).filter(Boolean);
 let STAFF=null,STAFFX=[];
-async function loadStaff(){if(STAFF||!SY.fs||!SY.user)return;STAFF=[];try{const q=await SY.fs.collection('att_teachers').get();const L=q.docs.map(d=>d.data());STAFF=L.map(x=>String(x.name||'').trim()).filter(Boolean);
- STAFFX=L.filter(x=>x.email&&x.name&&x.active!==false).map(x=>({name:String(x.name).trim(),email:String(x.email).toLowerCase()})).sort((a,b)=>a.name.localeCompare(b.name));if(['schedule','events','reports','users'].includes(ui.page))softRender()}catch(e){STAFF=[]}}
-function staffList(){const s=S();const used=s.events.flatMap(e=>orgNames(e.org));return[...new Set([...used,...(STAFF||[])])].sort((a,b)=>a.localeCompare(b))}
+async function loadStaff(){if(STAFF||!SY.fs||!SY.user)return;STAFF=[];try{const q=await SY.fs.collection('att_teachers').get();const L=q.docs.map(d=>d.data());STAFF=L.filter(x=>x.active!==false).map(x=>String(x.name||'').trim()).filter(Boolean);try{localStorage.setItem('sjs_staff_cache',JSON.stringify(STAFF))}catch(e){}
+ STAFFX=L.filter(x=>x.email&&x.name&&x.active!==false).map(x=>({name:String(x.name).trim(),email:String(x.email).toLowerCase()})).sort((a,b)=>a.name.localeCompare(b.name));if(['schedule','events','reports','users','cca'].includes(ui.page))softRender()}catch(e){STAFF=[]}}
+function staffCache(){if(STAFF&&STAFF.length)return STAFF;try{return JSON.parse(localStorage.getItem('sjs_staff_cache')||'[]')}catch(e){return[]}}
+function staffList(){const s=S();const used=s.events.flatMap(e=>orgNames(e.org));const seen={};return[...(DB.app.tlist||[]),...staffCache(),...used].map(x=>String(x).trim()).filter(x=>x&&!seen[norm(x)]&&(seen[norm(x)]=1)).sort((a,b)=>a.localeCompare(b))}
+/* "Choose teacher" dropdown beside an in-charge box: picking a name adds it (more than one allowed) */
+function tPick(id){const L=staffList();return`<select class="tpick" data-tpick="${id}" aria-label="Choose a teacher">${opt('',L.length?'▾ Choose teacher':'▾ No teachers yet','')}${L.map(n=>opt(n,n,'')).join('')}<option value="__edit">✎ Add or edit teacher names…</option></select>`}
+function tlEditor(){if(isLive()&&!isMgr()){toast('Only the Admin or the Sports In-charge can change the teacher list');return}const o=document.createElement('div');o.className='tlov';const sj=staffCache();
+ o.innerHTML=`<div class="tlbox"><h3 style="margin:0 0 6px">Teacher names</h3><p class="tiny" style="margin:0 0 8px">Type one name per line, e.g. <b>Sir Lalramenga</b>. They show in every “Choose teacher” list on Events, Schedule and CCA.${sj.length?` ${sj.length} teachers from SJS App are already included.`:' When Live sharing is on, the teachers from SJS App are added by themselves.'} Names already used for an event also stay in the list.</p><textarea id="tlTxt" rows="14" style="width:100%;font-size:15px" placeholder="Sir Lalramenga&#10;Mam Ruth&#10;Sir Thanga">${esc((DB.app.tlist||[]).join('\n'))}</textarea><div class="row" style="margin-top:10px;gap:8px"><button type="button" class="btn pri" id="tlSave">Save names</button><button type="button" class="btn" id="tlCancel">Cancel</button></div></div>`;
+ document.body.appendChild(o);const ta=o.querySelector('#tlTxt');ta.focus();o.addEventListener('click',e=>{if(e.target===o)o.remove()});o.querySelector('#tlCancel').onclick=()=>o.remove();
+ o.querySelector('#tlSave').onclick=()=>{const seen={};DB.app.tlist=ta.value.split(/\n/).map(x=>x.trim().replace(/\s+/g,' ')).filter(x=>x&&!seen[norm(x)]&&(seen[norm(x)]=1));save();o.remove();ui.keepScroll=true;rerender();toast(`Teacher list saved · ${staffList().length} names`)}}
 const staffDL=()=>`<datalist id="staffList">${staffList().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
 function clashCard(D){const s=S();const all=clashList('',s);const l=D&&D!=='_none'?clashList(D,s):all;const g=restGap(s);const nt=s.events.filter(e=>e.dayId&&dayById(e.dayId)&&!e.time&&(s.entries||{})[e.id]&&s.entries[e.id].length).length;
  const byDay={};all.forEach(c=>{const k=c.e1.dayId;byDay[k]=(byDay[k]||0)+1});
@@ -3013,7 +3023,7 @@ ${tab==='plan'?` <div class="card" style="margin-top:12px">
   ${list.map((e,i)=>`<tr><td><input type="time" data-col="events" data-id="${e.id}" data-f="time" data-re="1" value="${esc(e.time||'')}" style="width:150px" aria-label="Time"></td>
    <td><b>${esc(e.name)}</b>${(()=>{const n=clashN[e.id];return n?` <span class="tag rec" title="${n} student clash${n>1?'es':''} — see Participant clash check">⚠ ${n}</span>`:''})()}<br><span class="tiny">${esc(e.gender)} · ${esc(catName(e.catId))} · ${esc((Ts(e.typeId)||{}).name||'')}</span></td>
    <td>${dsel(e)}</td><td><input data-col="events" data-id="${e.id}" data-f="venue" list="venueList" value="${esc(e.venue||'')}" placeholder="e.g. Main field" style="min-width:120px" aria-label="Venue"></td>
-   <td><input data-col="events" data-id="${e.id}" data-f="org" list="staffList" value="${esc(e.org||'')}" placeholder="Teacher name(s)" style="min-width:170px" aria-label="In-charge or organiser"></td>
+   <td><div class="tpw"><input id="org_${e.id}" data-col="events" data-id="${e.id}" data-f="org" list="staffList" value="${esc(e.org||'')}" placeholder="Teacher name(s)" style="min-width:150px" aria-label="In-charge or organiser">${tPick('org_'+e.id)}</div></td>
    <td><input type="number" min="1" data-col="events" data-id="${e.id}" data-f="slots" value="${esc(slotsFor(e))}" style="width:70px" aria-label="Participants per house"></td>
    <td class="n"><a href="#entries" data-act="toEntries" data-id="${e.id}">${entCount(e)}</a></td>
    <td>${hasRes(e)?`<span class="tag ok">Done</span> <span class="tiny">${winnerTxt(e)}</span>`:'<span class="tag">Pending</span>'}</td>
@@ -3034,7 +3044,7 @@ ${tab==='plan'?` <div class="card" style="margin-top:12px">
   <p class="tiny">Example: all Minor and Sub-Junior events on Day 1, all Junior and Senior on Day 2, major games on Day 3.</p></div></div>
  <div class="card" style="margin-top:16px"><h3>In-charge for many events at once</h3>
   <p class="tiny" style="margin-top:0">Example: Sir Lalramenga for every <b>Jump</b> on Day 1, or Mam Ruth for all <b>Sub-Minor</b> events. Type more than one name with a comma. You can also type the name on each row below, or fill the “In-charge” column in the Excel programme and upload it.</p>
-  <div class="row" style="align-items:end"><label style="flex:2 1 220px">Teacher name(s)<input id="boName" list="staffList" placeholder="e.g. Sir Lalramenga, Mam Ruth"></label>
+  <div class="row" style="align-items:end"><label style="flex:2 1 300px">Teacher name(s)<div class="tpw"><input id="boName" list="staffList" placeholder="e.g. Sir Lalramenga, Mam Ruth">${tPick('boName')}</div></label>
   <label>Day<select id="boDay">${opt('','All days',D&&D!=='_none'?'':'')}${s.days.map(d=>opt(d.id,d.name,D)).join('')}</select></label>
   <label>Category<select id="boCat">${opt('','All categories','')}${s.cats.map(c=>opt(c.id,c.name,'')).join('')}${opt('_open','Open','')}</select></label>
   <label>Gender<select id="boGen">${opt('','Boys & Girls','')}${genOpts('')}</select></label>
@@ -4025,6 +4035,7 @@ main.addEventListener('change',e=>{const el=e.target,s=S();if(blockField(el))ret
  if(el.dataset.act2==='impMode'){ui.impMode[el.dataset.k]=el.value;if(ui.imp&&ui.imp.kind===el.dataset.k)ui.imp=null;rerender();return}
  if(el.id==='xlsIn'){const f=el.files[0];const k=el.dataset.k;el.value='';if(!f)return;ui.impFile=f.name;readAnyFile(f).then(sh=>{const p=k==='members'?planMembers(sh,ui.impMode.members):isProgBook(sh)?planProg(sh,ui.impMode.entries):planEntries(sh,ui.impMode.entries);if(!p.read&&p.kind!=='prog'||p.kind==='prog'&&!p.read){toast(k==='members'?'No sheet with a “Name” column was found. Use the template from this page.':'No sheet with “Event” and “Participant name” columns was found. Use the template from this page.');return}ui.imp=p;rerender()}).catch(err=>toast(err.message||'Could not read that file'));return}
  if(el.dataset.ef&&el.dataset.ef!=='q'){ui.enf[el.dataset.ef]=el.value;const L=enEvs();if(!L.some(e=>e.id===ui.ens)){ui.ens=L[0]?L[0].id:null;$('#enEditor').innerHTML=enEditorHTML()}$('#enList2').innerHTML=enListHTML();return}
+ if(el.dataset.tpick!=null){const v=el.value;el.value='';if(v==='__edit'){tlEditor();return}const inp=document.getElementById(el.dataset.tpick);if(inp&&v){const L=orgNames(inp.value);if(!L.some(x=>norm(x)===norm(v)))L.push(v);inp.value=L.join(', ');inp.dispatchEvent(new Event('change',{bubbles:true}));toast(L.length>1?`In-charge: ${L.join(', ')}`:`In-charge: ${v}`)}return}
  if(el.dataset.evck){const sel=ui.evSel||(ui.evSel=new Set());const L=evPageList();
   if(el.dataset.evck==='_all'){if(el.checked)L.forEach(e=>sel.add(e.id));else L.forEach(e=>sel.delete(e.id))}
   else{const i=+el.dataset.i;if(ui.evShift&&ui.evLast!=null&&L[ui.evLast]){const [a,b]=[Math.min(i,ui.evLast),Math.max(i,ui.evLast)];for(let k=a;k<=b;k++){if(el.checked)sel.add(L[k].id);else sel.delete(L[k].id)}}else{if(el.checked)sel.add(el.dataset.evck);else sel.delete(el.dataset.evck)}ui.evLast=i}
