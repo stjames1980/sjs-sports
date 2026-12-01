@@ -387,7 +387,7 @@ tr.evon td{background:color-mix(in srgb,var(--pri) 10%,transparent)}.evck{width:
 
 <script>
 {
-const APP_BUILD='2026.11.30-8';
+const APP_BUILD='2026.12.01-1';
 const $=s=>document.querySelector(s);
 const main=$('#main');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2452,7 +2452,7 @@ function progBar(){const s=S();const m=ui.impMode.entries;return`<div class="car
  <div class="row"><label style="flex:0 1 200px">Houses in the file<select id="pbHouse">${opt('','All houses',ui.pbHouse||'')}${s.houses.map(h=>opt(h.id,h.name+' only',ui.pbHouse||'')).join('')}</select></label><label style="flex:0 1 200px">Categories in the file<select id="pbCat">${opt('','All categories',ui.pbCat||'')}${s.cats.map(c=>opt(c.id,c.name+' only',ui.pbCat||'')).join('')}${s.events.some(e=>!e.catId)?opt('_open','Open only',ui.pbCat||''):''}</select></label><button class="btn pri" data-act="xlsProg">Download programme &amp; participants</button></div>
  <div class="row" style="margin-top:8px"><label style="flex:1 1 280px">When uploading<select data-act2="impMode" data-k="entries">${opt('replace','Replace the participants of each house in the file (for changes and replacements)',m)}${opt('merge','Only add new participants (keep everyone already entered)',m)}</select></label>
  <label class="btn" style="color:var(--ink)">Upload filled Excel<input type="file" id="xlsIn" data-k="entries" accept=".xlsx,.csv" hidden></label></div>
- <details style="margin-top:8px"><summary class="tiny" style="cursor:pointer">Other format: simple list (one row per participant)</summary><div class="row" style="margin-top:6px"><button class="btn sm" data-act="xlsBlank" data-id="entries">Simple list template</button><button class="btn sm" data-act="xlsCurrent" data-id="entries">Current entries as a simple list</button></div><p class="tiny">The same Upload button reads both formats.</p></details>
+ <div class="row" style="margin-top:10px;align-items:center;gap:8px;padding-top:8px;border-top:1px dashed var(--line)"><span class="tiny" style="flex:1 1 220px"><b>Or a simple list</b> — one row per student (Event, House, Name). The same <b>Upload filled Excel</b> button reads both.</span><button class="btn sm" data-act="xlsBlank" data-id="entries">⬇ Simple list template</button><button class="btn sm" data-act="xlsCurrent" data-id="entries">⬇ Current entries as a simple list</button></div>
  ${ui.imp&&(ui.imp.kind==='prog'||ui.imp.kind==='entries')?(ui.imp.kind==='prog'?progPlanHTML():planHTML()):''}</div>`}
 
 function pAthletes(){
