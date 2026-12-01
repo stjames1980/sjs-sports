@@ -387,7 +387,7 @@ tr.evon td{background:color-mix(in srgb,var(--pri) 10%,transparent)}.evck{width:
 
 <script>
 {
-const APP_BUILD='2026.12.01-6';
+const APP_BUILD='2026.12.01-7';
 const $=s=>document.querySelector(s);
 const main=$('#main');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1823,7 +1823,7 @@ async function pointSheetPDF(cat,day,fill){const s=S(),a=DB.app;const PW=841.89,
  const T=(tx,x,y,sz,f,col)=>`BT /${f} ${sz} Tf ${col||'0.12 0.12 0.14'} rg 0 Tc ${x.toFixed(2)} ${y.toFixed(2)} Td (${pdfEsc(pdfTxt(tx))}) Tj ET\n`;
  const TC=(tx,cx,y,sz,f,col)=>T(tx,cx-pdfW(pdfTxt(tx),sz,f==='F1')/2,y,sz,f,col);const TR=(tx,rx,y,sz,f,col)=>T(tx,rx-pdfW(pdfTxt(tx),sz,f==='F1'),y,sz,f,col);
  const wNo=20,wEv=150,wTm=36,wH=38,wCk=30;const HC=psCode();const wPl=(W-wNo-wEv-wTm-H.length*wH-wCk)/U;
- const cols=[['No.',wNo],['Event  (gender - category - points)',wEv],['Time',wTm],...PLC.slice(0,U).map(l=>[l+'  (house - name)',wPl]),...H.map(h=>[h.name,wH,h]),['Checked',wCk]];
+ const cols=[['No.',wNo],['Event  (gender - category - points)',wEv],['Time',wTm],...PLC.slice(0,U).map(l=>[l+'  (name & house  /  tick house)',wPl]),...H.map(h=>[h.name,wH,h]),['Checked',wCk]];
  const pages=[];let c='',y=0;const RHI=36,RHT=22,HH=22;const line=(x1,y1,x2,y2,col,w)=>`q ${col||'0.55 0.55 0.58'} RG ${w||0.5} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S Q\n`;
  const hdr=(dl,first,evs)=>{let top=PH-M;if(first){if(logo){const lh=34,lw=lh*logo.w/logo.h;c+=`q ${lw.toFixed(2)} 0 0 ${lh} ${M} ${(top-lh).toFixed(2)} cm /Im1 Do Q\n`}
    c+=TC(a.school||'',PW/2,top-12,14,'F1');c+=TC(`${s.title||'Annual Sports Meet'} ${s.year||''}  -  POINTS RECORD SHEET (paper backup)`,PW/2,top-27,10.5,'F1','0.25 0.25 0.3');top-=40}
@@ -1838,12 +1838,12 @@ async function pointSheetPDF(cat,day,fill){const s=S(),a=DB.app;const PW=841.89,
  const tot={},days=psDays(day);H.forEach(h=>tot[h.id]=0);const sumRows=[];let any=false;
  days.forEach(d=>{const evs=psEvs(d.id,cat);if(!evs.length&&day!==d.id)return;any=true;if(c)pages.push(c);c='';hdr(d.name,true,evs);let top=y;const dt={};H.forEach(h=>dt[h.id]=fill?0:null);
   evs.forEach((e,i)=>{const tm=isTeamEv(e),RH=tm?RHT:RHI;if(y-RH<M+24+(i===evs.length-1?3*18:0)){c+=grid(top,y);pages.push(c);c='';hdr(d.name,false);top=y}
-   if(i%2)c+=`q 0.97 0.975 0.98 rg ${M} ${(y-RH).toFixed(2)} ${W} ${RH} re f Q\n`;const F=fill?psFillEv(e):null;let x=M;
+   if(i%2)c+=`q 0.97 0.975 0.98 rg ${M} ${(y-RH+0.5).toFixed(2)} ${W} ${RH-1} re f Q\n`;const F=fill?psFillEv(e):null;let x=M;
    const mid=y-RH/2;c+=TC(String(i+1),x+wNo/2,mid-3,8.5,'F1','0.4 0.4 0.43');x+=wNo;const nm=pdfFit(e.name,9.2,wEv-8,true);c+=T(nm[0],x+4,mid+1.5,nm[1],'F1');c+=T(pdfFit(`${e.gender} - ${catName(e.catId)} - ${psPts(e)}${tm?' (team)':''}`,7,wEv-8,false)[0],x+4,mid-8,7,'F2','0.4 0.4 0.43');x+=wEv;
    c+=T(e.time?fmtTime(e.time):'',x+3,mid-3,7.8,'F2');x+=wTm;
-   for(let k=0;k<U;k++){if(F&&F.W[k+1]){const L=pdfWrap(F.W[k+1].join(', '),wPl-8,7.4,false).slice(0,3);L.forEach((l,j)=>c+=T(l,x+4,y-11-j*9,7.4,'F2'))}else{const bw=(wPl-6)/H.length;const by=tm?mid-3.5:y-11;H.forEach((h,j)=>{const bx=x+4+j*bw;c+=`q ${pdfRGB(h.color)} RG 0.8 w 1 1 1 rg ${bx.toFixed(2)} ${by.toFixed(2)} 7 7 re B Q\n`+T(pdfFit(HC[j],6.2,bw-10,false)[0],bx+9,by+1,6.2,'F1',pdfRGB(h.color))});if(!tm){c+=line(x+4,y-RH+7,x+wPl-4,y-RH+7,'0.8 0.8 0.82',0.4);c+=T('name',x+4,y-RH+9,5.5,'F3','0.7 0.7 0.72')}}x+=wPl}
+   for(let k=0;k<U;k++){if(F&&F.W[k+1]){const L=pdfWrap(F.W[k+1].join(', '),wPl-8,7.4,false).slice(0,3);L.forEach((l,j)=>c+=T(l,x+4,y-11-j*9,7.4,'F2'))}else if(tm){const bw=(wPl-6)/H.length;const by=mid-3.5;H.forEach((h,j)=>{const bx=x+4+j*bw;c+=`q ${pdfRGB(h.color)} RG 0.8 w 1 1 1 rg ${bx.toFixed(2)} ${by.toFixed(2)} 7 7 re B Q\n`+T(pdfFit(HC[j],6.2,bw-10,false)[0],bx+9,by+1,6.2,'F1',pdfRGB(h.color))})}x+=wPl}
    H.forEach(h=>{if(F&&F.P[h.id]){c+=TC(String(F.P[h.id]),x+wH/2,mid-3.5,10,'F1');dt[h.id]+=F.P[h.id]}x+=wH});
-   c+=line(M,y-RH,M+W,y-RH,'0.72 0.72 0.75',0.4);y-=RH});
+   c+=line(M,y-RH,M+W,y-RH,'0.6 0.6 0.63',0.5);y-=RH});
   if(!evs.length){c+=T('No events on this day.',M+6,y-15,9,'F3');y-=RHT}
   c+=grid(top,y);
   if(y-3*18<M+24){pages.push(c);c='';hdr(d.name,false)}
@@ -2724,10 +2724,10 @@ function finalReport(head,sign,foot,sw,c){const s=S();const recs=c.recs.filter(r
  <p style="font-size:12px">${c.done} of ${c.total} events completed${s.locked?' · Results locked as final':''}.</p>${sign}${foot}</div>`}
 function pointSheetReport(cat,head,sign){const s=S(),H=s.houses,U=psU(),fill=!!ui.psFill,day=ui.repDay&&ui.repDay!=='_none'?ui.repDay:'';const tot={};H.forEach(h=>tot[h.id]=0);const sum=[];
  const body=psDays(day).map(d=>{const evs=psEvs(d.id,cat);if(!evs.length)return'';const dt={};H.forEach(h=>dt[h.id]=0);
-  const HC=psCode();const box=tm=>`<div class="psbx">${H.map((h,j)=>`<span><i style="border-color:${h.color}"></i><b style="color:${h.color}">${esc(HC[j])}</b></span>`).join('')}</div>${tm?'':'<div class="psnm">name</div>'}`;
+  const HC=psCode();const box=tm=>tm?`<div class="psbx">${H.map((h,j)=>`<span><i style="border-color:${h.color}"></i><b style="color:${h.color}">${esc(HC[j])}</b></span>`).join('')}</div>`:'';
   const rows=evs.map((e,i)=>{const F=fill?psFillEv(e):null;const tm=isTeamEv(e);if(F)H.forEach(h=>dt[h.id]+=F.P[h.id]||0);return`<tr class="${tm?'pst':'psi'}"><td class="no">${i+1}</td><td><b>${esc(e.name)}</b><div class="tiny">${esc(e.gender)} · ${esc(catName(e.catId))} · ${esc(psPts(e))}${isTeamEv(e)?' (team)':''}</div></td><td>${e.time?fmtTime(e.time):''}</td>${Array.from({length:U},(_,k)=>`<td class="pl">${F&&F.W[k+1]?esc(F.W[k+1].join(', ')):box(tm)}</td>`).join('')}${H.map(h=>`<td class="hp">${F&&F.P[h.id]?F.P[h.id]:''}</td>`).join('')}<td></td></tr>`}).join('');
   const bf={...tot};if(fill)H.forEach(h=>tot[h.id]+=dt[h.id]);sum.push([d.name,dt]);const L=U+3;
-  return`<div class="ps-day"><div class="ps-band"><b>${esc(d.name)}</b><span>Recorded by: ________________ &nbsp; Sign: __________</span></div><div class="pslg"><b>POINTS:</b>${psRules(evs).map(r=>`<span><b>${esc(r.name)}</b> — ${r.pts.map((v,i)=>`${PLC[i]} ${v}`).join(' · ')}</span>`).join('')}<i>Tie: both get the points of that place.</i></div><table class="ps"><thead><tr><th>No.</th><th>Event</th><th>Time</th>${PLC.slice(0,U).map(l=>`<th>${l} <span class="tiny">(house · name)</span></th>`).join('')}${H.map(h=>`<th class="hp" style="background:${h.color};color:${txtOn(h.color)}">${esc(h.name)}</th>`).join('')}<th>Checked</th></tr></thead><tbody>${rows}</tbody>
+  return`<div class="ps-day"><div class="ps-band"><b>${esc(d.name)}</b><span>Recorded by: ________________ &nbsp; Sign: __________</span></div><div class="pslg"><b>POINTS:</b>${psRules(evs).map(r=>`<span><b>${esc(r.name)}</b> — ${r.pts.map((v,i)=>`${PLC[i]} ${v}`).join(' · ')}</span>`).join('')}<i>Tie: both get the points of that place.</i></div><table class="ps"><thead><tr><th>No.</th><th>Event</th><th>Time</th>${PLC.slice(0,U).map(l=>`<th>${l} <span class="tiny">(name &amp; house / tick house)</span></th>`).join('')}${H.map(h=>`<th class="hp" style="background:${h.color};color:${txtOn(h.color)}">${esc(h.name)}</th>`).join('')}<th>Checked</th></tr></thead><tbody>${rows}</tbody>
    <tfoot><tr class="t1"><td colspan="${L}">Total for ${esc(d.name)}</td>${H.map(h=>`<td class="hp">${fill?dt[h.id]:''}</td>`).join('')}<td></td></tr><tr><td colspan="${L}">Brought forward (earlier days)</td>${H.map(h=>`<td class="hp">${fill?bf[h.id]:''}</td>`).join('')}<td></td></tr><tr class="t1"><td colspan="${L}"><b>TOTAL SO FAR</b></td>${H.map(h=>`<td class="hp">${fill?tot[h.id]:''}</td>`).join('')}<td></td></tr></tfoot></table></div>`}).join('');
  const bon={};H.forEach(h=>bon[h.id]=0);(s.bonus||[]).forEach(b=>{if(bon[b.houseId]!=null)bon[b.houseId]+=+b.pts||0});
  const summ=!day&&sum.length>1?`<div class="ps-day"><h3 style="text-align:center">House points summary</h3><table class="ps" style="max-width:170mm;margin:0 auto"><thead><tr><th>Day</th>${H.map(h=>`<th class="hp" style="background:${h.color};color:${txtOn(h.color)}">${esc(h.name)}</th>`).join('')}</tr></thead><tbody>${sum.map(([n,v])=>`<tr><td>${esc(n)}</td>${H.map(h=>`<td class="hp">${fill?v[h.id]:''}</td>`).join('')}</tr>`).join('')}<tr><td>Special points</td>${H.map(h=>`<td class="hp">${fill?bon[h.id]:''}</td>`).join('')}</tr><tr class="t1"><td><b>GRAND TOTAL</b></td>${H.map(h=>`<td class="hp">${fill?tot[h.id]+bon[h.id]:''}</td>`).join('')}</tr></tbody></table></div>`:'';
